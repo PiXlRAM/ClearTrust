@@ -13,16 +13,24 @@ interface NoticeParams {
   note: string
   projectName: string
   gcName: string
+  subName: string
   contractData: ContractData | null
 }
 
-const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true // Only for MVP - move to API route in production
-})
+function getOpenAI(): OpenAI {
+  const key = process.env.NEXT_PUBLIC_OPENAI_API_KEY
+  if (!key) {
+    throw new Error('NEXT_PUBLIC_OPENAI_API_KEY is not set')
+  }
+  return new OpenAI({
+    apiKey: key,
+    dangerouslyAllowBrowser: true, // Only for MVP - move to API route in production
+  })
+}
 
 export async function generateNotice(params: NoticeParams): Promise<string> {
-  const { photos, note, projectName, gcName, contractData } = params
+  const { photos, note, projectName, gcName, subName, contractData } = params
+  const subLine = subName.trim() || '[Subcontractor name]'
   
   const today = new Date()
   const formattedDate = format(today, 'MMMM d, yyyy')
@@ -30,7 +38,7 @@ export async function generateNotice(params: NoticeParams): Promise<string> {
   
   try {
     // Use OpenAI to generate a professional, contract-compliant notice
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: "gpt-4-turbo-preview",
       messages: [
         {
@@ -65,6 +73,7 @@ Use formal construction industry language. Be specific about contract references
 PROJECT INFORMATION:
 - Project Name: ${projectName}
 - General Contractor: ${gcName}
+- Subcontractor: ${subLine}
 - Date: ${formattedDate}
 - Time: ${formattedTime}
 
@@ -102,7 +111,8 @@ Generate a complete, professional written notice that cites the specific contrac
 }
 
 function generateFallbackNotice(params: NoticeParams): string {
-  const { photos, note, projectName, gcName, contractData } = params
+  const { photos, note, projectName, gcName, subName, contractData } = params
+  const subLine = subName.trim() || '[Subcontractor Name]'
   
   const today = new Date()
   const formattedDate = format(today, 'MMMM d, yyyy')
@@ -115,7 +125,7 @@ Date: ${formattedDate}
 Time: ${formattedTime}
 
 To: ${gcName}
-From: [Subcontractor Name - Electrical]
+From: ${subLine}
 
 Notice Type: Written Notice of Delay and Request for Time Extension
 Contract Reference: ${contractData?.relevantClauses[0]?.number || 'Article 4'} – ${contractData?.relevantClauses[0]?.title || 'Project Start and Completion'}
@@ -156,7 +166,7 @@ Reservation of Rights:
 This notice is submitted to preserve our rights under the Contract. We reserve the right to submit a detailed cost and schedule impact analysis upon receipt of direction.
 
 Submitted by:
-[Subcontractor Name]
+${subLine}
 [Contact Information]
 [Signature]
 

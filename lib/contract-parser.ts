@@ -81,7 +81,9 @@ function extractNoticeRequirements(text: string): string[] {
   const requirements: string[] = []
   
   // Look for sections about notice requirements
-  const noticeSection = text.match(/notice.*?requirements?.*?[:.]\s*(.*?)(?=\n\n|\d+\.\d+|Article|Section)/is)
+  const noticeSection = text.match(
+    /notice.*?requirements?.*?[:.]\s*([\s\S]*?)(?=\n\n|\d+\.\d+|Article|Section)/i
+  )
   
   if (noticeSection) {
     // Extract bullet points or numbered items

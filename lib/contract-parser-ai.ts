@@ -17,10 +17,16 @@ export interface ContractData {
   fullText: string
 }
 
-const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true // Only for MVP - move to API route in production
-})
+function getOpenAI(): OpenAI {
+  const key = process.env.NEXT_PUBLIC_OPENAI_API_KEY
+  if (!key) {
+    throw new Error('NEXT_PUBLIC_OPENAI_API_KEY is not set')
+  }
+  return new OpenAI({
+    apiKey: key,
+    dangerouslyAllowBrowser: true, // Only for MVP - move to API route in production
+  })
+}
 
 export async function parseContract(file: File): Promise<ContractData> {
   try {
@@ -55,7 +61,7 @@ export async function parseContract(file: File): Promise<ContractData> {
 
 async function extractContractRulesWithAI(text: string): Promise<Omit<ContractData, 'fullText'>> {
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: "gpt-4-turbo-preview",
       messages: [
         {
